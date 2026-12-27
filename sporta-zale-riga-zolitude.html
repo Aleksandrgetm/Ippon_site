@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!-- saved from url=(0019)https://club-wp.eu/ -->
-<html lang="en-US"><head>
+<html lang="lv"><head>
 <link rel="icon" href="/favicon.ico?v=edf3ee75dbe4" type="image/x-icon" sizes="16x16 32x32 48x48">
 <link rel="icon" href="/favicon-16x16.png?v=edf3ee75dbe4" type="image/png" sizes="16x16">
 <link rel="icon" href="/favicon-32x32.png?v=edf3ee75dbe4" type="image/png" sizes="32x32">
@@ -52,14 +52,13 @@ img:is([sizes=auto i],[sizes^="auto," i]){contain-intrinsic-size:3000px 1500px}
 <script src="./IPPON.LV – 道場_files/jquery-migrate.min.js.download" id="jquery-migrate-js"></script>
 
 <!-- SEO: static metadata for search engines and social sharing -->
-<meta name="description" content="IPPON.LV karate treni?i Zolit?d? Riga b?rniem un jaunie?iem. Dro?a vide un profesion?li treneri.">
-<meta name="keywords" content="karate Riga, karate b?rniem Riga, karate treni?i, sporta klubs R?ga, Zolitude karate">
+<meta name="description" content="Karatē treniņi Zolitūdē, Rīgā: IPPON.LV zāle Paula Lejiņa ielā 8. Nodarbību grafiks, foto un kontakti.">
 <meta property="og:title" content="Sporta zāle Zolitūde | IPPON.LV">
-<meta property="og:description" content="IPPON.LV karate treni?i Zolit?d? Riga b?rniem un jaunie?iem. Dro?a vide un profesion?li treneri.">
+<meta property="og:description" content="Karatē treniņi Zolitūdē, Rīgā: IPPON.LV zāle Paula Lejiņa ielā 8. Nodarbību grafiks, foto un kontakti.">
 <meta property="og:image" content="https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://ippon.lv/sporta-zale-riga-zolitude.html">
-<link rel="canonical" href="https://ippon.lv/sporta-zale-riga-zolitude.html">
+<meta property="og:url" content="https://www.ippon.lv/sporta-zale-riga-zolitude.html">
+<link rel="canonical" href="https://www.ippon.lv/sporta-zale-riga-zolitude.html">
 <style>
 				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload),
 				.e-con.e-parent:nth-of-type(n+4):not(.e-lazyloaded):not(.e-no-lazyload) * {
@@ -276,8 +275,8 @@ h1, h2, h3, h4, h5, h6,
     <section class="hall-shell" data-hall-slug="zolitude">
       <div class="hall-container">
         <div class="hall-hero">
-          <h1 id="hallTitle">SPORTA ZALE</h1>
-          <p id="hallIntro">Ievadi informaciju par zāli admin paneli.</p>
+          <h1 id="hallTitle">SPORTA ZĀLE ZOLITŪDE</h1>
+          <p id="hallIntro">Paula Lejiņa iela 8, Rīga. Tālrunis: +371 26555727.</p>
         </div>
         <div class="hall-main">
           <div class="hall-text hall-intro" id="hallText"></div>
@@ -415,7 +414,6 @@ h1, h2, h3, h4, h5, h6,
   }
   .hall-schedule-table {
     width: 100%;
-    min-width: 760px;
     display: table !important;
     max-width: none !important;
     overflow: visible !important;
@@ -793,9 +791,9 @@ h1, h2, h3, h4, h5, h6,
       }
       schedulesEl.innerHTML = items.map((schedule) => `
         <div class="hall-schedule-table-wrap">
-          <table class="hall-schedule-table">
+          <table class="hall-schedule-table table-cards">
             <thead>
-              <tr><th class="hall-schedule-title" colspan="7">${escapeHtml(schedule.nosaukums || 'Nodarbību grafiks')}</th></tr>
+              <tr class="table-cards-title"><th class="hall-schedule-title" colspan="7">${escapeHtml(schedule.nosaukums || 'Nodarbību grafiks')}</th></tr>
               <tr>
                 <th>GRAFIKS</th>
                 ${scheduleDays.map((day) => `<th>${day.label}</th>`).join('')}
@@ -804,8 +802,8 @@ h1, h2, h3, h4, h5, h6,
             <tbody>
               ${(Array.isArray(schedule.rows) ? schedule.rows : []).map((row) => `
                 <tr>
-                  <td>${escapeHtml(row.grupa)}</td>
-                  ${scheduleDays.map((day) => `<td>${escapeHtml(row[day.key])}</td>`).join('')}
+                  <td class="table-cards-name">${escapeHtml(row.grupa)}</td>
+                  ${scheduleDays.map((day) => `<td data-label="${day.label}">${escapeHtml(row[day.key])}</td>`).join('')}
                 </tr>
               `).join('')}
             </tbody>
@@ -862,7 +860,7 @@ h1, h2, h3, h4, h5, h6,
 					<div class="e-con-inner">
 		<div class="elementor-element elementor-element-75ce9cc e-con-full e-flex e-con e-child" data-id="75ce9cc" data-element_type="container" data-e-type="container">
 				<div class="elementor-element elementor-element-0836316 elementor-widget elementor-widget-image" data-id="0836316" data-element_type="widget" data-e-type="widget" data-widget_type="image.default">
-															<img width="300" height="102" src="https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png" class="attachment-medium size-medium wp-image-637" alt="IPPON.LV sporta klubs R?ga logo" srcset="https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 300w, https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 768w, https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 1024w, https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 1536w" sizes="(max-width: 300px) 100vw, 300px">															</div>
+															<img width="300" height="102" src="https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png" class="attachment-medium size-medium wp-image-637" alt="IPPON.LV sporta kluba logo" srcset="https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 300w, https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 768w, https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 1024w, https://ippon.fra1.digitaloceanspaces.com/uploads/footer/footer.png 1536w" sizes="(max-width: 300px) 100vw, 300px">															</div>
 				<div class="elementor-element elementor-element-774392a elementor-widget elementor-widget-heading" data-id="774392a" data-element_type="widget" data-e-type="widget" data-widget_type="heading.default">
 					<h2 class="elementor-heading-title elementor-size-default">Liguma Nr.: 9.3-1-L-2025/129, 19.05.2025</h2>				</div>
 				</div>

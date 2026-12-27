@@ -665,6 +665,17 @@
       margin-bottom: 8px;
       min-height: 90px;
       font-size: 13px;
+      overflow-x: auto;
+    }
+
+    .rez-preview-box table {
+      width: 100% !important;
+      min-width: 0;
+    }
+
+    .rez-preview-box :is(th, td) {
+      white-space: normal;
+      overflow-wrap: break-word;
     }
 
     .rez-inline {
@@ -707,7 +718,7 @@
     }
 
     @media (max-width: 1150px) {
-      .layout { grid-template-columns: 1fr; }
+      .layout { grid-template-columns: minmax(0, 1fr); }
       .rez-composite-grid { grid-template-columns: 1fr; }
     }
 
@@ -724,6 +735,7 @@
       .search-row input, #formFields input, #formFields textarea, #formFields select { min-width: 0; width: 100%; }
       .records { overflow-x: auto; max-height: none; }
       table { min-width: 560px; }
+      .rez-preview-box :is(th, td) { padding: 4px 3px; font-size: 11px; }
     }
   </style>
 </head>
@@ -822,7 +834,7 @@
 
               <div class="rez-inline">
                 <input id="rezManualTitle" type="text" placeholder="Nosaukums / Virsraksts" />
-                <input id="rezManualDate" class="rez-only-sac" type="date" placeholder="Datums" />
+                <input id="rezManualDate" type="date" placeholder="Datums" title="Datums nosaka vietu sarakstā: jaunākie ir augšā" />
               </div>
               <div class="rez-inline rez-only-sac">
                 <input id="rezManualPlace" type="text" placeholder="Vieta" />
@@ -914,6 +926,25 @@
           </div>
         </section>
 
+        <section id="aboutAdmin" class="rez-composite hidden">
+          <div class="toolbar" style="margin-bottom:8px;">
+            <h3>Par klubu</h3>
+          </div>
+          <article class="rez-card">
+            <label for="aboutText">Sākumlapas teksts “Par klubu”</label>
+            <p class="small">Rindkopas atdali ar tukšu rindu. Lai tekstu padarītu treknu, iezīmē to un spied B (vai Ctrl+B).</p>
+            <div class="row-actions" style="margin-bottom:8px;">
+              <button id="aboutBoldBtn" class="light" type="button" title="Trekns teksts (Ctrl+B)" aria-label="Trekns teksts" style="font-weight:900;min-width:44px;">B</button>
+            </div>
+            <textarea id="aboutText" style="min-height:260px;" disabled></textarea>
+            <label style="margin-top:10px;">Priekšskatījums</label>
+            <div id="aboutTextPreview" class="rez-preview-box"></div>
+            <div class="row-actions" style="margin-top:10px;">
+              <button id="aboutTextSaveBtn" type="button" disabled>Saglabāt</button>
+            </div>
+          </article>
+        </section>
+
         <section id="kalendarsAdmin" class="rez-composite hidden">
           <div class="toolbar" style="margin-bottom:8px;">
             <h3>Kalendārs</h3>
@@ -962,6 +993,8 @@
 
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <script src="/assets/table-import.js"></script>
+  <script src="/assets/table-view.js"></script>
+  <script src="/assets/about-text.js"></script>
   <script>
     const AUTH = { login: 'Andrej', password: 'ippon.lv' };
     const SESSION_KEY = 'ippon_admin_session';
@@ -1129,6 +1162,7 @@
     const RULES_TABLE = 'kluba_noteikumi';
     const REZULTATI_TABLE = 'ippon_sorevnovanija';
     const KALENDARS_TABLE = 'kalendars';
+    const ABOUT_TABLE = 'par_klubu';
     const FOTO_GALERIJA_TABLE = 'ippon_galery';
     const VIDEO_GALERIJA_TABLE = 'video_galerija';
     const RAKSTI_PRESE_TABLE = 'raksti_prese';
@@ -1151,6 +1185,7 @@
       treneri: 'Treneri',
       ippon_sorevnovanija: 'Rezultāti',
       kalendars: 'Kalendārs',
+      par_klubu: 'Par klubu',
       sadarbiba_sporta_zales_ire: 'Sporta zāles īre',
       sadarbiba_sponsoru_atbalsts: 'Sponsoru atbalsts',
       sadarbiba_musu_partneri: 'Mūsu partneri',
@@ -2125,6 +2160,7 @@
         rezSourcePreview.textContent = '';
         rezManualTitle.value = '';
         rezManualDate.value = '';
+        rezManualDate.disabled = false;
         rezManualPlace.value = '';
         setRezManualStatusValue("");
         rezManualImage.value = '';
@@ -2148,6 +2184,7 @@
 
       rezManualTitle.value = item.title || item.nosaukums || '';
       rezManualDate.value = toDateInputValue(item.date || item.datums || '');
+      rezManualDate.disabled = item.source_table !== 'ippon_sorevnovanija';
       rezManualPlace.value = item.location || '';
       setRezManualStatusValue(item.statuss || "");
       rezManualImage.value = item.image || item.foto_attels || '';
@@ -2192,6 +2229,7 @@
       rezSelectedSource = null;
       rezManualTitle.value = '';
       rezManualDate.value = '';
+      rezManualDate.disabled = false;
       rezManualPlace.value = '';
       setRezManualStatusValue("");
       rezManualImage.value = '';
@@ -2225,6 +2263,7 @@
           : 'sacensibas';
       rezManualTitle.value = item.title || '';
       rezManualDate.value = toDateInputValue(item.date || '');
+      rezManualDate.disabled = false;
       rezManualPlace.value = item.location || '';
       setRezManualStatusValue(item.statuss || "");
       rezManualImage.value = item.image || '';
@@ -2294,10 +2333,14 @@
       if (!rezultatiCompositeAdmin) return;
       rezultatiCompositeAdmin.classList.toggle('hidden', currentTable !== REZULTATI_TABLE);
       if (kalendarsAdmin) kalendarsAdmin.classList.toggle('hidden', currentTable !== KALENDARS_TABLE);
+      const isAbout = currentTable === ABOUT_TABLE;
+      aboutAdmin.classList.toggle('hidden', !isAbout);
+      // A single text: nothing to create, delete or page through.
+      [newBtn, deleteBtn, prevBtn, nextBtn].forEach((btn) => btn.classList.toggle('hidden', isAbout));
     }
 
     function updateRezultatiSingleEditorMode() {
-      const isSpecial = currentTable === REZULTATI_TABLE || currentTable === KALENDARS_TABLE;
+      const isSpecial = currentTable === REZULTATI_TABLE || currentTable === KALENDARS_TABLE || currentTable === ABOUT_TABLE;
       if (formFields) formFields.classList.toggle('hidden', isSpecial);
       if (formStatus) formStatus.classList.toggle('hidden', isSpecial);
     }
@@ -2706,7 +2749,7 @@
         if (aSadarbiba !== bSadarbiba) return aSadarbiba - bSadarbiba;
         return a.name.localeCompare(b.name);
       });
-      tablesMeta = [{ name: KALENDARS_TABLE, columns: [{ name: 'id', pk: 1 }], pk: 'id', synthetic: true }, ...tablesMeta];
+      tablesMeta = [{ name: KALENDARS_TABLE, columns: [{ name: 'id', pk: 1 }], pk: 'id', synthetic: true }, { name: ABOUT_TABLE, columns: [], pk: 'id', synthetic: true }, ...tablesMeta];
       const nodarbOptions = tablesMeta.filter((t) => NODARBIBAS_TABLES.has(t.name));
       const hallOptions = tablesMeta.filter((t) => HALL_TABLES.has(t.name));
       const galerijaOptions = tablesMeta.filter((t) => GALERIJA_TABLES.has(t.name));
@@ -6015,6 +6058,63 @@
       listMeta.textContent = `${getTableLabel(currentTable)}: ${rangeStart}-${rangeEnd} no ${total}${searchSuffix}`;
     }
 
+    const aboutAdmin = document.getElementById('aboutAdmin');
+    const aboutText = document.getElementById('aboutText');
+    const aboutTextSaveBtn = document.getElementById('aboutTextSaveBtn');
+
+    const aboutTextPreview = document.getElementById('aboutTextPreview');
+
+    function renderAboutPreview() {
+      aboutTextPreview.innerHTML = window.IpponAboutText.toHtml(aboutText.value);
+    }
+
+    function toggleAboutBold() {
+      if (aboutText.disabled) return;
+      const result = window.IpponAboutText.toggleBold(aboutText.value, aboutText.selectionStart, aboutText.selectionEnd);
+      if (!result) {
+        setStatus('Vispirms iezīmē tekstu, kuru padarīt treknu.', 'error');
+        return;
+      }
+      aboutText.value = result.text;
+      aboutText.focus();
+      aboutText.setSelectionRange(result.start, result.end);
+      renderAboutPreview();
+    }
+
+    document.getElementById('aboutBoldBtn').addEventListener('click', toggleAboutBold);
+    aboutText.addEventListener('input', renderAboutPreview);
+    aboutText.addEventListener('keydown', (event) => {
+      if ((event.ctrlKey || event.metaKey) && !event.altKey && event.code === 'KeyB') {
+        event.preventDefault();
+        toggleAboutBold();
+      }
+    });
+
+    async function loadAboutText() {
+      aboutText.disabled = true;
+      aboutTextSaveBtn.disabled = true;
+      aboutText.value = (await api('/api/site-text/par-klubu')).text;
+      renderAboutPreview();
+      aboutText.disabled = false;
+      aboutTextSaveBtn.disabled = false;
+    }
+
+    async function saveAboutText() {
+      // Never save a text that failed to load: it would overwrite the real one.
+      if (aboutText.disabled || aboutTextSaveBtn.disabled) return;
+      aboutTextSaveBtn.disabled = true;
+      try {
+        await api('/api/site-text/par-klubu', { method: 'PUT', body: JSON.stringify({ text: aboutText.value }) });
+        setStatus('Teksts saglabāts un redzams sākumlapā.', 'ok');
+      } catch (error) {
+        setStatus(error.message, 'error');
+      } finally {
+        aboutTextSaveBtn.disabled = false;
+      }
+    }
+
+    aboutTextSaveBtn.addEventListener('click', saveAboutText);
+
     async function loadTableData(resetOffset = false) {
       if (!currentTable) return;
       if (resetOffset) offset = 0;
@@ -6035,6 +6135,25 @@
         updateRezultatiSingleEditorMode();
         await loadKalendarsData();
         setStatus('Kalendārs: nosaukums + Excel/CSV + HTML saturs.', 'ok');
+        return;
+      }
+
+      if (currentTable === ABOUT_TABLE) {
+        total = 0;
+        currentRows = [];
+        selectedRow = null;
+        tableHead.innerHTML = '';
+        tableBody.innerHTML = '';
+        listMeta.textContent = 'Par klubu: sākumlapas teksts';
+        updateSportistiSearchUi();
+        updateRezCompositeVisibility();
+        updateRezultatiSingleEditorMode();
+        try {
+          await loadAboutText();
+          setStatus('Par klubu: labo tekstu un spied Saglabāt.', 'ok');
+        } catch (error) {
+          setStatus(error.message, 'error');
+        }
         return;
       }
 
@@ -6775,7 +6894,10 @@
             }
             matrix = window.XLSX.utils.sheet_to_json(workbook.Sheets[selectedWorksheetName], { header: 1, raw: false });
           }
-          kalImportedMatrix = Array.isArray(matrix) ? matrix : [];
+          matrix = (Array.isArray(matrix) ? matrix : []).map((row) =>
+            Array.isArray(row) ? Array.from(row, (cell) => window.IpponTableView.normalizeDate(cell)) : row
+          );
+          kalImportedMatrix = matrix;
           console.log('FIRST ROWS', kalImportedMatrix.slice(0, 10));
           const tableHtml = matrixToHtmlTable(matrix);
           if (!tableHtml) throw new Error('Failā nav tabulas datu importam.');
@@ -7108,6 +7230,10 @@
     });
 
     saveBtn.addEventListener('click', () => {
+      if (currentTable === ABOUT_TABLE) {
+        saveAboutText();
+        return;
+      }
       if (currentTable === REZULTATI_TABLE) {
         saveManualRezultati();
         return;

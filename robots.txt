@@ -1,0 +1,6 @@
+# SEO: allow indexing of public pages and expose the sitemap
+User-agent: *
+Allow: /
+Disallow: /admin
+
+Sitemap: https://www.ippon.lv/sitemap.xml

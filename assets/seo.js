@@ -1,7 +1,6 @@
 // SEO: shared helpers for static pages and client-rendered detail views.
 (function () {
-  const DEFAULT_KEYWORDS = 'karate Riga, karate bērniem Riga, karate treniņi, cīņas māksla Latvija, sporta klubs Rīga';
-  const DEFAULT_OG_IMAGE = 'https://ippon.lv/uploads/footer/footer.png';
+  const DEFAULT_OG_IMAGE = 'https://www.ippon.lv/uploads/footer/footer.png';
 
   function ensureMeta(attr, key) {
     let node = document.head.querySelector(`meta[${attr}="${key}"]`);
@@ -45,7 +44,6 @@
   function update(config) {
     const title = normalizeText(config && config.title);
     const description = normalizeText(config && config.description);
-    const keywords = normalizeText((config && config.keywords) || DEFAULT_KEYWORDS);
     const image = toAbsoluteUrl((config && config.image) || DEFAULT_OG_IMAGE);
     const canonical = toAbsoluteUrl((config && config.url) || window.location.href);
 
@@ -57,7 +55,6 @@
       setMetaContent('name', 'description', description);
       setMetaContent('property', 'og:description', description);
     }
-    setMetaContent('name', 'keywords', keywords);
     setMetaContent('property', 'og:image', image);
     setMetaContent('property', 'og:type', 'website');
     setMetaContent('property', 'og:url', canonical);

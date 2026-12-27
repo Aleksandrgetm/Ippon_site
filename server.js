@@ -10,6 +10,8 @@ const { S3Client, ListObjectsV2Command, PutObjectCommand, HeadObjectCommand } = 
 const XLSX = require('xlsx');
 const { ratingPresentation } = require('./scripts/rating-source');
 const { serveVideo } = require('./scripts/serve-video');
+const { hideDeadUploadLinks } = require('./scripts/dead-links');
+const aboutTextFormat = require('./assets/about-text');
 
 let sharp = null;
 let sharpLoadError = null;
@@ -115,6 +117,8 @@ const MIME = {
   '.js': 'application/javascript; charset=utf-8',
   '.mjs': 'application/javascript; charset=utf-8',
   '.json': 'application/json; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.txt': 'text/plain; charset=utf-8',
   '.svg': 'image/svg+xml',
   '.png': 'image/png',
   '.jpg': 'image/jpeg',
@@ -1265,6 +1269,42 @@ function ensureRezultatiManualTables() {
       UNIQUE(source_table, source_id)
     )
   `);
+}
+
+const ABOUT_TEXT_KEY = 'par-klubu';
+const ABOUT_TEXT_MAX_LENGTH = 10000;
+const ABOUT_TEXT_PATTERN = /(<!--par-klubu:start-->)([\s\S]*?)(<!--par-klubu:end-->)/;
+
+function ensureSiteTextsTable() {
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS ippon_site_texts (
+      key TEXT PRIMARY KEY,
+      text TEXT NOT NULL,
+      updated_at INTEGER NOT NULL
+    )
+  `);
+}
+
+function getSavedAboutText() {
+  return db.prepare('SELECT text FROM ippon_site_texts WHERE key = ?').get(ABOUT_TEXT_KEY)?.text || '';
+}
+
+function getDefaultAboutText() {
+  const match = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8').match(ABOUT_TEXT_PATTERN);
+  return match ? match[2].split('</p>').map((part) => stripHtml(part).trim()).filter(Boolean).join('\n\n') : '';
+}
+
+// The text is put into the HTML on the server so that search engines and AI crawlers see it.
+function sendHomePage(res) {
+  let html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  try {
+    const text = getSavedAboutText();
+    if (text) html = html.replace(ABOUT_TEXT_PATTERN, (_, start, __, end) => start + aboutTextFormat.toHtml(text) + end);
+  } catch (error) {
+    logSqliteError('about text read failed', error);
+  }
+  res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+  res.end(html);
 }
 
 function ensureKalendarsTables() {
@@ -3108,6 +3148,8 @@ function mapRezultatiManualRow(row) {
   const recordType = normalizeRezultatiRecordType(row.record_type || 'reitings');
   const layoutType = normalizeRezultatiLayoutType(row.layout_type, recordType);
   const title = safeText(row.title);
+  // Records saved without a date would sink to the bottom of the date-sorted list.
+  const date = safeText(row.date) || unixToIsoDate(row.created_at);
   return withResolvedMedia({
     id: row.id,
     source_table: 'ippon_rezultati_records',
@@ -3116,8 +3158,8 @@ function mapRezultatiManualRow(row) {
     layout_type: layoutType,
     title,
     nosaukums: title,
-    date: safeText(row.date),
-    datums: safeText(row.date),
+    date,
+    datums: date,
     slug: buildManualSourceSlug(recordType, row.id, row.slug || title, recordType),
     image: safeText(row.image) || null,
     foto_attels: safeText(row.image) || null,
@@ -3250,6 +3292,12 @@ function mapRezultatiTextSource(row, overrideRow = null, forcedType = null) {
     created_at: row.c_time ?? null,
     updated_at: overrideRow?.updated_at ?? row.m_time ?? null
   }, { category: 'events', id: row.area_id, fallbackMain: safeText(overrideRow?.image_override) || defaultImage || null });
+}
+
+// Public responses only: the admin keeps the original HTML so that saving never drops a link.
+function toPublicRezultatiItem(item) {
+  if (!item.custom_html) return item;
+  return { ...item, custom_html: hideDeadUploadLinks(item.custom_html, (file) => fs.existsSync(path.join(ROOT, file))) };
 }
 
 function dateSortValue(dateText) {
@@ -4611,6 +4659,7 @@ function initializeDatabase() {
   ensureRezultatiManualTables();
   syncAllCompetitionSportistResultsFromStructuredData();
   ensureKalendarsTables();
+  ensureSiteTextsTable();
   ensureIpponImagesAutoincrementId();
 }
 
@@ -6029,6 +6078,29 @@ async function handleApi(req, res, reqUrl) {
     return true;
   }
 
+  if (pathname === '/api/site-text/par-klubu' && req.method === 'GET') {
+    sendJson(res, 200, { text: getSavedAboutText() || getDefaultAboutText() });
+    return true;
+  }
+
+  if (pathname === '/api/site-text/par-klubu' && req.method === 'PUT') {
+    parseBody(req)
+      .then((body) => {
+        const text = String(body.text || '').replace(/\r\n?/g, '\n').trim();
+        if (!text || text.length > ABOUT_TEXT_MAX_LENGTH) {
+          sendJson(res, 400, { error: `Tekstam jābūt no 1 līdz ${ABOUT_TEXT_MAX_LENGTH} rakstzīmēm.` });
+          return;
+        }
+        db.prepare(`
+          INSERT INTO ippon_site_texts (key, text, updated_at) VALUES (?, ?, ?)
+          ON CONFLICT(key) DO UPDATE SET text = excluded.text, updated_at = excluded.updated_at
+        `).run(ABOUT_TEXT_KEY, text, nowTs());
+        sendJson(res, 200, { text });
+      })
+      .catch((error) => sendJson(res, 400, { error: error.message }));
+    return true;
+  }
+
   if (pathname === '/api/kalendars/admin/sources' && req.method === 'GET') {
     const q = normalizeKeywordText(searchParams.get('q') || '');
     const { source, manual } = queryAllKalendarsItems();
@@ -6494,7 +6566,7 @@ async function handleApi(req, res, reqUrl) {
       // same numeric ID. Match the complete recorded alias, not just the ID.
       const recoveredRating = queryRezultatiSourceReitingi(overrideMap).find(item => item.legacy_slug === key);
       if (recoveredRating) {
-        sendJson(res, 200, { item: recoveredRating });
+        sendJson(res, 200, { item: toPublicRezultatiItem(recoveredRating) });
         return true;
       }
       if (parsed.record_type === 'sacensibas') {
@@ -6561,7 +6633,7 @@ async function handleApi(req, res, reqUrl) {
           return true;
         }
         const item = mapRezultatiTextSource(row, overrideMap.get(`ippon_text:${parsed.id}`), 'reitings');
-        sendJson(res, 200, { item });
+        sendJson(res, 200, { item: toPublicRezultatiItem(item) });
         return true;
       }
 
@@ -6601,7 +6673,7 @@ async function handleApi(req, res, reqUrl) {
       page,
       limit,
       totalPages,
-      items: allItems.slice(offset, offset + limit)
+      items: allItems.slice(offset, offset + limit).map(toPublicRezultatiItem)
     });
     return true;
   }
@@ -8525,7 +8597,7 @@ const server = http.createServer(async (req, res) => {
   }
 
   if (pathname === '/' || pathname === '/index.html') {
-    sendFile(res, path.join(ROOT, 'index.html'));
+    sendHomePage(res);
     return;
   }
 
